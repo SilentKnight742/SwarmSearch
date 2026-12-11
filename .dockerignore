@@ -1,0 +1,7 @@
+.git
+**/__pycache__
+**/node_modules
+frontend
+examples
+results
+*.gif
