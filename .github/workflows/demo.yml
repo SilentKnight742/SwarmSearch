@@ -3,6 +3,11 @@
 name: Record demo GIF
 
 on:
+  # Also runs when the ground station or this recorder changes on a v0.2 branch
+  # (workflow_dispatch only works once the file is on the default branch).
+  push:
+    branches: ["v0.2-*"]
+    paths: ["groundstation/**", "scripts/record_demo.py", ".github/workflows/demo.yml"]
   workflow_dispatch:
     inputs:
       planner:
@@ -41,7 +46,7 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright==1.49.1 pillow && playwright install --with-deps chromium
       - name: Record
-        run: python scripts/record_demo.py --planner "${{ inputs.planner }}" --out out/demo.gif
+        run: python scripts/record_demo.py --planner "${{ inputs.planner || 'probability' }}" --out out/demo.gif
       - uses: actions/upload-artifact@v4
         with:
           name: demo
