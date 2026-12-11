@@ -7,7 +7,9 @@ person was last seen, and press Go. Three to five simulated ArduCopter drones
 take off, split the work, and fly where the probability of finding someone is
 highest. Kill a drone or cut its radio link mid-search and the rest re-plan.
 
-![Ground station: 4 drones search, drone2 is killed, the swarm re-plans](docs/demo.gif)
+![4 SITL drones search, drone2 is killed, the other three re-plan and find all 3 targets](docs/demo.gif)
+
+*A live run on 4 ArduCopter SITL drones: drone2 is killed 10 s into the search and the other three re-plan and find all 3 targets in 69 s. The GIF is drawn from the run's recorded MQTT messages (`scripts/render_run_gif.py`); the heat map is the drones' probability map as it updates.*
 
 > **Status:** v0.2. Runs locally with one command. The v0.1 React/Three.js
 > mission control is still in the repo and documented further down.
@@ -122,8 +124,9 @@ pytest -q
 
 GitHub Actions runs the unit tests and a short benchmark on every push, plus a
 2-drone SITL smoke test in Docker (`.github/workflows/ci.yml`). A second
-workflow records the GIF above from a real run in headless Chromium
-(`.github/workflows/demo.yml`, `scripts/record_demo.py`).
+workflow (`.github/workflows/demo.yml`) runs the full stack with 4 drones,
+drives the real ground station in headless Chromium, kills a drone mid-search,
+and attaches a screen-recorded GIF to the run (`scripts/record_demo.py`).
 
 ## Not in v0.2
 
