@@ -1,24 +1,143 @@
 # SwarmSearch
 
-**Fault-tolerant cooperative multi-UAV search and recovery in ArduPilot SITL.**
+**A drone swarm that searches for missing people, on real ArduPilot flight software, and keeps going when drones fail.**
 
-SwarmSearch is a software-only multi-UAV coordination system built with
-Python, MAVLink and ArduPilot SITL.
+You draw a search area on a satellite map, hide some targets, mark where the
+person was last seen, and press Go. Three to five simulated ArduCopter drones
+take off, split the work, and fly where the probability of finding someone is
+highest. Kill a drone or cut its radio link mid-search and the rest re-plan.
 
-It coordinates multiple simulated autonomous aircraft across a shared search
-area, generates cooperative coverage routes, monitors each UAV through live
-MAVLink telemetry, detects or injects mission-level failures, and redistributes
-unfinished work to surviving aircraft.
+![Ground station: 4 drones search, drone2 is killed, the swarm re-plans](docs/demo.gif)
 
-A browser-based mission-control interface provides a live 3D representation of
-the simulated fleet, coverage routes, vehicle states, mission events and
-failure recovery.
+> **Status:** v0.2. Runs locally with one command. The v0.1 React/Three.js
+> mission control is still in the repo and documented further down.
 
-> **Status:** v0.1 — active development  
-> The current release establishes the simulation, mission-planning,
-> coordination, visualization and fault-recovery foundation of SwarmSearch.
+## Architecture
+
+```
+Web ground station ──MQTT/WebSocket──▶ Mosquitto ◀──MQTT──▶ companion (per drone) ──MAVLink──▶ ArduCopter SITL
+   (Leaflet map)                           ▲                  (Python, in the drone container)       (one per drone)
+                                           └──MQTT── mission node (belief map, planners, simulated camera, report)
+```
+
+- **Drone container** (`docker/drone/`): ArduCopter 4.6.3 SITL built from source,
+  plus a small companion computer process (`src/swarmsearch/companion.py`) that
+  bridges MAVLink to MQTT. The companion also runs the on-board safety rule:
+  if it hears nothing from the ground for 5 s, the drone returns to launch.
+- **Mission node** (`src/swarmsearch/mission_node.py`): owns the probability
+  map, picks each drone's next waypoint, and simulates the camera (see below).
+- **Ground station** (`groundstation/`): static HTML + JS. It only speaks MQTT,
+  never MAVLink, the same way a real ground station talks to a fleet through a broker.
+
+## Run it
+
+Needs Docker with Compose v2. The first build compiles ArduPilot and takes
+10 to 15 minutes; after that it starts in seconds.
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080, press **Demo scenario**, pick 3, 4 or 5 drones and
+press **Go**. Drones boot and take off in about a minute. While they search,
+use **Kill**, **Cut link 15 s** or **Lag 1.5 s** on any drone card.
+
+Smoke test without the browser (power on, take off, fly 60 m, check arrival):
+
+```bash
+docker compose up -d mosquitto drone1 drone2
+pip install paho-mqtt
+python scripts/smoke_swarm.py --drones 2
+```
+
+## How the search works
+
+- **Probability map.** The area is a grid. Each cell holds the probability that
+  a target is there. The starting guess is a Gaussian around the last-seen point
+  plus a 15% uniform floor, so the drones still cover the rest of the area if the
+  hint is wrong (`probability_grid.py`).
+- **Camera model.** Detection chance falls with distance: 80% straight below,
+  dropping as a Gaussian with 15 m spread, zero past 45 m. Misses happen
+  (`sensor.py`). Every look that finds nothing lowers the cells it covered with
+  a Bayes update, so the map fills in as the drones fly.
+- **Planner.** Each drone picks the cell with the best expected detections per
+  second of flight, counting cells other drones are already heading to as
+  covered so they spread out (`planners.py`). The baseline is a plain lawnmower
+  sweep that splits the area into equal strips.
+- **Failures.** A drone that goes silent for 4 s, or switches to its return-home
+  failsafe, is taken out of the plan. The probability planner simply re-plans
+  with the drones left; the sweep hands the dead drone's unfinished strip to the
+  nearest survivor (the v0.1 handover code).
+- **Report.** At the end the ground station shows when each target was found,
+  how much of the area was searched, which drones were lost, and the same
+  scenario replayed 30 times in the headless simulator with both planners.
+
+The camera is simulated in the mission node, not in the drone. Targets are
+dots on the map, not objects in a 3D scene.
+
+## Results
+
+These numbers come from a **headless simulator**, not from SITL. It uses the
+same probability map, camera model and planners as the live system, but
+replaces the flight controller with straight-line flight at 8 m/s. ArduPilot
+SITL runs in real time, so 360 runs on it would take most of a day. Re-make the
+table with `python -m swarmsearch.benchmark --seeds 60`.
+
+Headless simulation, 60 seeds per row, 4 drones, 800 x 600 m area, 3 targets, time limit 1800 s.
+
+| Situation | Planner | All 3 found | Median time to find all | 90th pct | Median time to first find |
+|---|---|---|---|---|---|
+| prior right | sweep | 100% | 378 s | 486 s | 58 s |
+| prior right | probability | 100% | 104 s | 179 s | 43 s |
+| prior wrong | sweep | 100% | 343 s | 493 s | 65 s |
+| prior wrong | probability | 100% | 374 s | 552 s | 88 s |
+| drone lost at 60 s | sweep | 100% | 551 s | 1053 s | 58 s |
+| drone lost at 60 s | probability | 100% | 119 s | 325 s | 43 s |
+
+- prior right: probability search was faster than the sweep in 95% of seeds.
+- prior wrong: probability search was faster than the sweep in 43% of seeds.
+- drone lost at 60 s: probability search was faster than the sweep in 93% of seeds.
+
+What this says:
+
+- When the last-seen hint is right, the probability planner finds all three
+  targets about **3.6 times faster** than a sweep (median 104 s vs 378 s).
+- When a drone is lost a minute in, the sweep slows to 551 s because one strip
+  has to be handed over and flown again from far away. The probability planner
+  barely notices (119 s).
+- When the hint is **wrong**, the probability planner is about 9% slower than
+  a sweep. It first spends time near the wrong spot. That is the honest cost of
+  trusting the hint.
+
+Live SITL runs on a 400 x 300 m area match the picture: with 4 drones and
+drone2 killed 10 s into the search, the probability planner found all three
+targets 69 s into the search.
+
+## Tests and CI
+
+```bash
+pip install -e ".[dev]"
+pytest -q
+```
+
+GitHub Actions runs the unit tests and a short benchmark on every push, plus a
+2-drone SITL smoke test in Docker (`.github/workflows/ci.yml`). A second
+workflow records the GIF above from a real run in headless Chromium
+(`.github/workflows/demo.yml`, `scripts/record_demo.py`).
+
+## Not in v0.2
+
+- No real camera or computer vision; detection is a probability model.
+- No wind, obstacles or battery limits in the planner.
+- No hosted live demo yet (planned for v0.3).
+- No ROS 2 or C++ components yet.
 
 ---
+
+# v0.1: React mission control
+
+The original v0.1 interface (FastAPI backend, React + Three.js frontend,
+direct MAVLink) still works and is documented below.
 
 ## Demo architecture
 
