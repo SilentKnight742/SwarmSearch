@@ -59,6 +59,7 @@ class Companion:
         self.lag_s = 0.0
         self.last_gs_heartbeat = time.time()
         self.failsafe_active = False
+        self.pending_events: list[dict] = []
 
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"companion-{drone_id}")
         # Broker publishes this for us if we drop off the network.
@@ -81,8 +82,10 @@ class Companion:
         if msg.topic == topics.fault(self.id):
             self._handle_fault(payload)          # sim control plane: never cut or lagged
             return
-        if not self._link_up() or self.state == "dead":
+        if not self._link_up():
             return                               # radio link is down: message lost
+        if self.state == "dead" and payload.get("cmd") != "power_on":
+            return                               # a killed drone only answers a fresh power-on
         if self.lag_s > 0:
             threading.Timer(self.lag_s, self._handle_link_message, (msg.topic, payload)).start()
         else:
@@ -116,7 +119,14 @@ class Companion:
         self._publish_status()
 
     def _event(self, kind: str, **extra):
-        self._send(topics.event(self.id), {"id": self.id, "type": kind, "t": time.time(), **extra})
+        """Events are kept until the link is up, so a failsafe that fired
+        during a link cut is still reported once the link comes back."""
+        self.pending_events.append({"id": self.id, "type": kind, "t": time.time(), **extra})
+        self._flush_events()
+
+    def _flush_events(self):
+        while self.pending_events and self._link_up() and self.state != "dead":
+            self._send(topics.event(self.id), self.pending_events.pop(0))
 
     # -------------------------------------------------------------- commands
     def _run_command(self, cmd: dict):
@@ -192,6 +202,7 @@ class Companion:
         period = 1.0 / TELEMETRY_HZ
         while True:
             time.sleep(period)
+            self._flush_events()
             fc = self.fc
             if fc is None or self.state == "dead":
                 continue
