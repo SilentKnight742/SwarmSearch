@@ -1,0 +1,11 @@
+# SwarmSearch overrides on top of ArduPilot's default copter.parm.
+# Guided-mode cruise speed, cm/s (8 m/s).
+WPNAV_SPEED 800
+# Return-to-launch climbs to 15 m before flying home.
+RTL_ALT 1500
+# The companion computer owns the link-loss failsafe (it watches
+# ground-station heartbeats over MQTT), so the flight controller's own
+# GCS failsafe is off.
+FS_GCS_ENABLE 0
+# No onboard logs: saves disk when many drones run.
+LOG_BACKEND_TYPE 0

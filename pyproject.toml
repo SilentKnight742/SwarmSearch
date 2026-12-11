@@ -5,12 +5,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "swarmsearch"
-version = "0.1.0"
-description = "Fault-tolerant cooperative multi-UAV search and recovery using ArduPilot SITL and MAVLink."
+version = "0.2.0"
+description = "Drone swarm search demo: probability-map search on ArduPilot SITL drones over MQTT, with live fault injection and re-planning."
 requires-python = ">=3.11"
 
 dependencies = [
     "pymavlink",
+    "numpy>=2.0",
+    "paho-mqtt>=2.1",
     "fastapi==0.141.1",
     "uvicorn[standard]==0.54.0",
     "websockets==17.1",
@@ -32,5 +34,5 @@ where = ["src"]
 
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]

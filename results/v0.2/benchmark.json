@@ -1,0 +1,58 @@
+{
+  "seeds": 60,
+  "max_time_s": 1800.0,
+  "n_drones": 4,
+  "situations": {
+    "prior right": {
+      "sweep": {
+        "all_found_pct": 100.0,
+        "targets_found_pct": 100.0,
+        "median_all_found_s": 378.5,
+        "p90_all_found_s": 486.0,
+        "median_first_found_s": 57.5
+      },
+      "probability": {
+        "all_found_pct": 100.0,
+        "targets_found_pct": 100.0,
+        "median_all_found_s": 103.5,
+        "p90_all_found_s": 179.0,
+        "median_first_found_s": 43.0,
+        "faster_in_pct_of_seeds": 95.0
+      }
+    },
+    "prior wrong": {
+      "sweep": {
+        "all_found_pct": 100.0,
+        "targets_found_pct": 100.0,
+        "median_all_found_s": 343.0,
+        "p90_all_found_s": 493.0,
+        "median_first_found_s": 65.0
+      },
+      "probability": {
+        "all_found_pct": 100.0,
+        "targets_found_pct": 100.0,
+        "median_all_found_s": 374.5,
+        "p90_all_found_s": 552.0,
+        "median_first_found_s": 87.5,
+        "faster_in_pct_of_seeds": 43.333333333333336
+      }
+    },
+    "drone lost at 60 s": {
+      "sweep": {
+        "all_found_pct": 100.0,
+        "targets_found_pct": 100.0,
+        "median_all_found_s": 551.0,
+        "p90_all_found_s": 1053.0,
+        "median_first_found_s": 57.5
+      },
+      "probability": {
+        "all_found_pct": 100.0,
+        "targets_found_pct": 100.0,
+        "median_all_found_s": 119.0,
+        "p90_all_found_s": 325.0,
+        "median_first_found_s": 43.0,
+        "faster_in_pct_of_seeds": 93.33333333333333
+      }
+    }
+  }
+}
