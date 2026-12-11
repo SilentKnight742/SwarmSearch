@@ -1,0 +1,47 @@
+# One command:  docker compose up --build
+# Then open http://localhost:8080
+#
+#   browser ground station --MQTT/WebSocket--> mosquitto <--MQTT--> mission node
+#                                                  ^
+#                                                  | MQTT
+#                              drone1..drone5: companion --MAVLink--> ArduCopter SITL
+
+x-drone: &drone
+  build:
+    context: .
+    dockerfile: docker/drone/Dockerfile
+  image: swarmsearch-drone:latest
+  depends_on: [mosquitto]
+  restart: unless-stopped
+  environment: &drone-env
+    MQTT_HOST: mosquitto
+    FAILSAFE_TIMEOUT_S: "5"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883", "9001:9001"]
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  mission:
+    build:
+      context: .
+      dockerfile: docker/mission/Dockerfile
+    image: swarmsearch-mission:latest
+    depends_on: [mosquitto]
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+
+  groundstation:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./groundstation:/usr/share/nginx/html:ro
+
+  drone1: { <<: *drone, environment: { <<: *drone-env, DRONE_ID: drone1, SYSID: "1" } }
+  drone2: { <<: *drone, environment: { <<: *drone-env, DRONE_ID: drone2, SYSID: "2" } }
+  drone3: { <<: *drone, environment: { <<: *drone-env, DRONE_ID: drone3, SYSID: "3" } }
+  drone4: { <<: *drone, environment: { <<: *drone-env, DRONE_ID: drone4, SYSID: "4" } }
+  drone5: { <<: *drone, environment: { <<: *drone-env, DRONE_ID: drone5, SYSID: "5" } }

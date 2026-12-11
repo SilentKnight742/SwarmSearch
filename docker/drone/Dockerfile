@@ -20,7 +20,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch "${ARDUPILOT_REF}" https://github.com/ArduPilot/ardupilot /src \
  && cd /src \
- && git submodule update --init --depth 1 \
+ && git submodule update --init --recursive --depth 1 \
         modules/waf modules/mavlink \
         modules/DroneCAN/DSDL modules/DroneCAN/dronecan_dsdlc \
         modules/DroneCAN/libcanard modules/DroneCAN/pydronecan
