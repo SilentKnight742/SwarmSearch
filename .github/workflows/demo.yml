@@ -1,0 +1,51 @@
+# Manual job that records the README GIF from a real SITL run in the browser.
+# Run it from the Actions tab; the GIF is attached to the run as an artifact.
+name: Record demo GIF
+
+on:
+  workflow_dispatch:
+    inputs:
+      planner:
+        description: "probability or sweep"
+        default: probability
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build drone image (ArduCopter SITL + companion)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/drone/Dockerfile
+          tags: swarmsearch-drone:latest
+          load: true
+          cache-from: type=gha,scope=drone
+          cache-to: type=gha,mode=max,scope=drone
+      - name: Build mission image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/mission/Dockerfile
+          tags: swarmsearch-mission:latest
+          load: true
+          cache-from: type=gha,scope=mission
+          cache-to: type=gha,mode=max,scope=mission
+      - name: Start the stack (4 drones)
+        run: docker compose up -d --no-build mosquitto mission groundstation drone1 drone2 drone3 drone4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.49.1 pillow && playwright install --with-deps chromium
+      - name: Record
+        run: python scripts/record_demo.py --planner "${{ inputs.planner }}" --out out/demo.gif
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo
+          path: out/
+      - name: Logs
+        if: always()
+        run: docker compose logs --no-color --tail 100 mission
