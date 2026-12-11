@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SwarmSearch ground station</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="map"></div>
+
+  <aside id="panel">
+    <header>
+      <div>
+        <h1>SwarmSearch</h1>
+        <p class="sub">ground station · v0.2</p>
+      </div>
+      <span id="link" class="pill bad" title="MQTT over WebSocket to the broker">broker offline</span>
+    </header>
+
+    <section id="setup">
+      <h2><span class="num">1</span> Search area</h2>
+      <div class="row">
+        <button id="drawBtn">Draw area</button>
+        <button id="finishBtn" class="hidden primary">Finish shape</button>
+        <button id="demoBtn" title="Fill in a ready-made scenario around the map centre">Demo scenario</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+      <p class="hint" id="drawHint">Click the map to add corners, then Finish.</p>
+
+      <h2><span class="num">2</span> Where to look</h2>
+      <div class="row">
+        <button id="targetBtn" title="Click the map to hide a target the drones must find">Hide target</button>
+        <button id="seenBtn" title="Where the person was last seen. Gives the probability map its starting guess.">Last seen point</button>
+      </div>
+      <label class="slider">Last-seen spread <b id="sigmaVal">100 m</b>
+        <input id="sigma" type="range" min="30" max="300" step="10" value="100" />
+      </label>
+
+      <h2><span class="num">3</span> Swarm</h2>
+      <div class="row seg" id="countSeg">
+        <button data-n="3" class="on">3 drones</button><button data-n="4">4</button><button data-n="5">5</button>
+      </div>
+      <div class="row seg" id="plannerSeg">
+        <button data-p="probability" class="on">Probability map</button><button data-p="sweep">Plain sweep</button>
+      </div>
+      <div class="row">
+        <button id="goBtn" class="primary big" disabled>Go</button>
+        <button id="stopBtn" class="danger big">Stop</button>
+      </div>
+      <p class="hint" id="goHint">Draw an area and hide at least one target.</p>
+    </section>
+
+    <section id="live">
+      <div class="stats">
+        <div><span class="label">Phase</span><b id="phase">idle</b></div>
+        <div><span class="label">Search time</span><b id="clock">–</b></div>
+        <div><span class="label">Found</span><b id="foundCount">–</b></div>
+        <div><span class="label">Area searched</span><b id="coverage">–</b></div>
+      </div>
+      <div id="drones"></div>
+    </section>
+
+    <section id="report" class="hidden"></section>
+
+    <section>
+      <h2>Mission log</h2>
+      <ol id="log"></ol>
+    </section>
+  </aside>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/mqtt/mqtt.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
