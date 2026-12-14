@@ -150,6 +150,14 @@ class ProbabilityGrid:
         pod = 1.0 - self.miss
         return float((pod[self.mask] >= pod_threshold).mean())
 
+    def fully_searched(self, pod_threshold: float = 0.95) -> bool:
+        """True once every cell has been looked at hard enough that a target
+        there would have been seen with at least pod_threshold probability.
+        Used as the stopping rule when a target can't be found: after this,
+        a target inside the area is missed less than 5% of the time."""
+        pod = 1.0 - self.miss
+        return bool((pod[self.mask] >= pod_threshold).all())
+
     def remaining_mass(self) -> float:
         """Expected number of targets still unfound, per the belief map."""
         return float(self.q[self.mask].sum())

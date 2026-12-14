@@ -49,7 +49,7 @@ class Companion:
     def __init__(self, drone_id: str, sysid: int, mqtt_host: str, mqtt_port: int = 1883):
         self.id = drone_id
         self.sysid = sysid
-        self.state = "standby"          # standby | booting | ready | flying | dead
+        self.state = "standby"          # standby | booting | ready | flying | landed | dead
         self.sitl: subprocess.Popen | None = None
         self.fc: FlightController | None = None
         self.workdir = Path(os.environ.get("WORKDIR", f"/tmp/{drone_id}"))
@@ -215,6 +215,9 @@ class Companion:
                 self.failsafe_active = True
                 fc.set_mode("RTL")
                 self._event("failsafe_rtl", reason=f"no ground heartbeat for {quiet:.0f} s")
+            # Landed and disarmed after a flight (RTL / LAND finished).
+            if self.state == "flying" and not s.armed and s.rel_alt_m < 1.0:
+                self._set_state("landed")
             if s.lat is None:
                 continue
             self._send(topics.telemetry(self.id), {

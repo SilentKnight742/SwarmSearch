@@ -24,6 +24,10 @@ MISSION_STATE = f"{PREFIX}/mission/state"      # ~1 Hz
 MISSION_GRID = f"{PREFIX}/mission/grid"        # belief heat map, every 2 s
 MISSION_EVENT = f"{PREFIX}/mission/event"      # found / lost / re-plan log lines
 MISSION_REPORT = f"{PREFIX}/mission/report"    # final results (retained)
+# Retained copies so a reloaded browser can rebuild the running mission.
+MISSION_SETUP = f"{PREFIX}/mission/setup"      # the request: area, targets, last seen, swarm
+MISSION_LOG = f"{PREFIX}/mission/log"          # every log line so far
+MISSION_CLEAR = f"{PREFIX}/mission/clear"      # browser -> mission node: forget the last mission
 
 
 def telemetry(drone_id: str) -> str:   # companion -> everyone, 4 Hz
@@ -51,3 +55,4 @@ def fault(drone_id: str) -> str:
 DRONE_WILDCARD_TELEMETRY = f"{PREFIX}/drone/+/telemetry"
 DRONE_WILDCARD_STATUS = f"{PREFIX}/drone/+/status"
 DRONE_WILDCARD_EVENT = f"{PREFIX}/drone/+/event"
+SIM_WILDCARD_FAULT = f"{PREFIX}/sim/+/fault"

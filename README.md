@@ -9,7 +9,7 @@ highest. Kill a drone or cut its radio link mid-search and the rest re-plan.
 
 ![4 SITL drones search, drone2 is killed, the other three re-plan and find all 3 targets](docs/demo.gif)
 
-*A live run on 4 ArduCopter SITL drones: drone2 is killed 10 s into the search and the other three re-plan and find all 3 targets in 69 s. The GIF is drawn from the run's recorded MQTT messages (`scripts/render_run_gif.py`); the heat map is the drones' probability map as it updates.*
+*A screen recording of the ground station in a browser during a live run on 4 ArduCopter SITL drones: drone2 is killed 14 s into the search, the other three re-plan and find all 3 targets 85 s into the search, then the report compares both planners. Played at 4x, with boot and take-off sped up further. It was recorded on a cloud machine that can't reach the Esri imagery server, so there is no satellite photo behind the heat map; on a normal machine the map shows. To re-record: start the stack, then `python scripts/record_demo.py --out docs/demo.gif`.*
 
 > **Status:** v0.2. Runs locally with one command. The v0.1 React/Three.js
 > mission control is still in the repo and documented further down.
@@ -66,13 +66,28 @@ python scripts/smoke_swarm.py --drones 2
   second of flight, counting cells other drones are already heading to as
   covered so they spread out (`planners.py`). The baseline is a plain lawnmower
   sweep that splits the area into equal strips.
-- **Failures.** A drone that goes silent for 4 s, or switches to its return-home
-  failsafe, is taken out of the plan. The probability planner simply re-plans
+- **Failures.** A drone that goes silent for 5 s, or switches to its return-home
+  failsafe, is taken out of the plan. So is a drone whose battery would drop
+  below a 20% reserve on the way home: the mission node measures each drone's
+  drain rate and sends it home in time to land (`mission_rules.py`), and
+  ArduPilot's own battery failsafe is set as a backup (return at 15%, land at 5%). The probability planner simply re-plans
   with the drones left; the sweep hands the dead drone's unfinished strip to the
   nearest survivor (the v0.1 handover code).
-- **Report.** At the end the ground station shows when each target was found,
+- **Ending.** The search ends when every target is found, when no drones are
+  left searching, when the operator presses Stop, or when the whole area has
+  been searched to a 95% detection chance (so a target that can't be found
+  doesn't keep the drones flying forever). Then every drone returns to launch
+  and lands, and Go unlocks once they are down. Go refuses a mission that
+  could never finish: a target outside the area, an area under 20 m x 20 m,
+  or drones still in the air.
+- **Report.** As soon as the search ends the ground station shows when each target was found,
   how much of the area was searched, which drones were lost, and the same
-  scenario replayed 30 times in the headless simulator with both planners.
+  scenario replayed 30 times in the headless simulator with both planners
+  (a progress bar shows while that runs). The search clock stops when the
+  search ends.
+- **Reloading the page** keeps the mission: the area, targets, last-seen
+  point, swarm settings, log, heat map and report come back. **Clear** wipes
+  the map, the panel and the saved mission once nothing is flying.
 
 The camera is simulated in the mission node, not in the drone. Targets are
 dots on the map, not objects in a 3D scene.
@@ -111,9 +126,11 @@ What this says:
   a sweep. It first spends time near the wrong spot. That is the honest cost of
   trusting the hint.
 
-Live SITL runs on a 400 x 300 m area match the picture: with 4 drones and
-drone2 killed 10 s into the search, the probability planner found all three
-targets 69 s into the search.
+Live SITL runs on the 500 x 350 m demo area match the picture: in the run in
+the GIF, with 4 drones and drone2 killed 14 s into the search, the probability
+planner found all three targets 85 s into the search, and the headless
+replay of that scenario gave a median of 70 s for the probability map
+against 157 s for the sweep.
 
 ## Tests and CI
 
@@ -131,7 +148,9 @@ and attaches a screen-recorded GIF to the run (`scripts/record_demo.py`).
 ## Not in v0.2
 
 - No real camera or computer vision; detection is a probability model.
-- No wind, obstacles or battery limits in the planner.
+- No wind or obstacles. The planner doesn't plan around battery; a drone just
+  turns home when it has to. SITL's simulated battery drains about 15% a
+  minute, so each SITL drone gets roughly 4 minutes of searching.
 - No hosted live demo yet (planned for v0.3).
 - No ROS 2 or C++ components yet.
 

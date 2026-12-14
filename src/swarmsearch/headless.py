@@ -111,9 +111,12 @@ def run_trial(
     dt: float = 1.0,
     arrival_m: float = 5.0,
     record=None,
+    stop_when_searched: float | None = None,
 ) -> TrialResult:
     """Run one search. `record(t, positions, grid, found)` is an optional
-    callback for plotting/animation."""
+    callback for plotting/animation. `stop_when_searched=0.95` also ends the
+    search once the whole area is searched to that probability of detection
+    (the live mission's stopping rule); the README benchmark leaves it off."""
     rng = np.random.default_rng(seed + 10_000)   # sensor dice, separate from scenario
     sensor = scenario.sensor
     grid = ProbabilityGrid(scenario.polygon, scenario.cell_m)
@@ -168,6 +171,8 @@ def run_trial(
                     grid.mark_found(*target)
         if record is not None:
             record(t, dict(pos), grid, list(find_times), set(alive))
+        if stop_when_searched is not None and grid.fully_searched(stop_when_searched):
+            break
 
     return TrialResult(
         planner=planner_kind,
