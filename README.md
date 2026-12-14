@@ -9,7 +9,7 @@ highest. Kill a drone or cut its radio link mid-search and the rest re-plan.
 
 ![4 SITL drones search, drone2 is killed, the other three re-plan and find all 3 targets](docs/demo.gif)
 
-*A screen recording of the ground station in a browser during a live run on 4 ArduCopter SITL drones: drone2 is killed 14 s into the search, the other three re-plan and find all 3 targets 85 s into the search, then the report compares both planners. Played at 4x, with boot and take-off sped up further. It was recorded on a cloud machine that can't reach the Esri imagery server, so there is no satellite photo behind the heat map; on a normal machine the map shows. To re-record: start the stack, then `python scripts/record_demo.py --out docs/demo.gif`.*
+*A screen recording of the ground station in a browser during a live run on 4 ArduCopter SITL drones over Esri satellite imagery: drone2 is killed 13 s into the search, the other three re-plan and find all 3 targets 87 s into the search, then the report compares both planners. Played at 4x, with boot and take-off sped up further. To re-record: start the stack, then `python scripts/record_demo.py --out docs/demo.gif`.*
 
 > **Status:** v0.2. Runs locally with one command. The v0.1 React/Three.js
 > mission control is still in the repo and documented further down.
